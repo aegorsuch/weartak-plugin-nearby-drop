@@ -12,6 +12,13 @@ variables:
   # Expose the publisher as a guarded manual action on canonical protected-main pushes.
   NEARBY_DROP_AUTO_PUBLISH: "true"
 
+cache:
+  key: "weartak-plugin-gradle-protected"
+  paths:
+    - .gradle/wrapper/
+    - .gradle/caches/
+  policy: pull-push
+
 stages:
   - prepare
   - test
@@ -117,7 +124,7 @@ validate:
     - cp build/sdk-source/build/outputs/aar/weartak-plugin-sdk-debug.aar app/libs/weartak-plugin-sdk-debug.aar
     - cp build/sdk-source/build/outputs/aar/weartak-plugin-sdk-release.aar app/libs/weartak-plugin-sdk-release.aar
     - chmod +x gradlew
-    - ./gradlew --no-daemon clean :app:packageReleaseArtifact :app:verifyReleaseNoticeInputs
+    - ./gradlew --no-daemon :app:packageReleaseArtifact :app:verifyReleaseNoticeInputs
     - |
       set -eu
       APK="$(find app/build/outputs/nearbydrop/release -type f -name '*.apk' | head -1)"
