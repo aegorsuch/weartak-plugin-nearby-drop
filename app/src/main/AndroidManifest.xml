@@ -31,6 +31,7 @@
         android:theme="@style/Theme.NearbyDrop">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
         <activity android:name=".MainActivity" android:exported="true"
+            android:label="@string/launcher_name"
             android:taskAffinity="com.weartak.plugin.nearbydrop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
