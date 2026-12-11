@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Nearby Drop Dev</string>
+    <string name="launcher_name">WearTAK Plugin Nearby Drop Dev</string>
     <string name="fixture_notice">Debug fixture: synthetic package, no Nearby radio.</string>
 </resources>

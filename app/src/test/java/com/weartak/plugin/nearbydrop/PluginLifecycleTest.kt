@@ -25,6 +25,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PluginLifecycleTest {
+    @Test fun `launcher and host display names match build variant`() {
+        val context = RuntimeEnvironment.getApplication()
+        val suffix = if (BuildConfig.DEBUG) " Dev" else ""
+        val launcher = context.packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.packageName),
+            0,
+        )
+        assertNotNull(launcher)
+        assertEquals("WearTAK Plugin Nearby Drop$suffix", launcher!!.loadLabel(context.packageManager).toString())
+        assertEquals("Nearby Drop$suffix", context.applicationInfo.loadLabel(context.packageManager).toString())
+        val controller = Robolectric.buildService(NearbyDropService::class.java).create()
+        try {
+            assertEquals("Nearby Drop$suffix", controller.get().plugin.getPluginInfo().displayName)
+        } finally { controller.destroy() }
+    }
+
     @Test fun `wifi state permissions remain declared on modern Android`() {
         val context = RuntimeEnvironment.getApplication()
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
