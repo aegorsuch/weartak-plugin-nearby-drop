@@ -164,7 +164,7 @@ class NearbyDropService : Service() {
     }
 
     companion object {
-        const val PLUGIN_ID = "com.weartak.plugin.nearbydrop"
+        val PLUGIN_ID = BuildConfig.APPLICATION_ID
         private const val TAG = "NearbyDropService"
     }
 

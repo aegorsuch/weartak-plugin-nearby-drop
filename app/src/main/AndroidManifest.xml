@@ -32,7 +32,7 @@
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
         <activity android:name=".MainActivity" android:exported="true"
             android:label="@string/launcher_name"
-            android:taskAffinity="com.weartak.plugin.nearbydrop">
+            android:taskAffinity="${applicationId}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -42,7 +42,7 @@
         <service
             android:name=".NearbyDropService"
             android:exported="true"
-            android:permission="com.weartak.plugin.permission.BIND_PLUGIN">
+            android:permission="${pluginBindPermission}">
             <intent-filter>
                 <action android:name="com.weartak.plugin.action.PLUGIN_SERVICE" />
                 <category android:name="android.intent.category.DEFAULT" />

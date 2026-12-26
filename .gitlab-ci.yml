@@ -70,7 +70,7 @@ validate:
     - cd "$CI_PROJECT_DIR"
     - cp build/sdk-source/build/outputs/aar/weartak-plugin-sdk-debug.aar app/libs/weartak-plugin-sdk-debug.aar
     - cp build/sdk-source/build/outputs/aar/weartak-plugin-sdk-release.aar app/libs/weartak-plugin-sdk-release.aar
-    - ./gradlew --no-daemon :protocol:test :app:testDebugUnitTest :app:lintDebug :app:packageDebugArtifact :app:compileReleaseKotlin :app:processReleaseMainManifest :app:verifyReleaseNoticeInputs
+    - ./gradlew --no-daemon :protocol:test :app:testDebugUnitTest :app:testDevUnitTest :app:lintDebug :app:packageDebugArtifact :app:compileReleaseKotlin :app:processReleaseMainManifest :app:verifyReleaseNoticeInputs
   artifacts:
     when: always
     expire_in: 7 days
@@ -82,6 +82,7 @@ validate:
       junit:
         - protocol/build/test-results/test/*.xml
         - app/build/test-results/testDebugUnitTest/*.xml
+        - app/build/test-results/testDevUnitTest/*.xml
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH'

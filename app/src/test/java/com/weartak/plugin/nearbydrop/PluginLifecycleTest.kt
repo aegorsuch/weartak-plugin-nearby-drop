@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 class PluginLifecycleTest {
     @Test fun `launcher and host display names match build variant`() {
         val context = RuntimeEnvironment.getApplication()
-        val suffix = if (BuildConfig.DEBUG) " Dev" else ""
+        val suffix = if (BuildConfig.DEBUG || BuildConfig.APPLICATION_ID.endsWith(".dev")) " Dev" else ""
         val launcher = context.packageManager.resolveActivity(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.packageName),
             0,
@@ -57,7 +57,11 @@ class PluginLifecycleTest {
         assertTrue(services.any {
             it.serviceInfo.packageName == context.packageName &&
                 it.serviceInfo.name == NearbyDropService::class.java.name &&
-                it.serviceInfo.permission == WearTakPluginContract.PERMISSION_BIND_PLUGIN
+                it.serviceInfo.permission == if (BuildConfig.APPLICATION_ID.endsWith(".dev")) {
+                    "com.weartak.wearos.dev.permission.BIND_PLUGIN"
+                } else {
+                    WearTakPluginContract.PERMISSION_BIND_PLUGIN
+                }
         })
     }
 

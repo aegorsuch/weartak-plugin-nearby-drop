@@ -1,4 +1,5 @@
 import java.io.File
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Properties
 import java.util.zip.ZipFile
@@ -27,6 +28,10 @@ val releaseKeystorePath = signingValue("WEARTAK_RELEASE_KEYSTORE_FILE", "RELEASE
 val releaseStorePassword = signingValue("WEARTAK_RELEASE_STORE_PASSWORD", "RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = signingValue("WEARTAK_RELEASE_KEY_ALIAS", "RELEASE_KEY_ALIAS")
 val releaseKeyPassword = signingValue("WEARTAK_RELEASE_KEY_PASSWORD", "RELEASE_KEY_PASSWORD")
+val devKeystorePath = providers.environmentVariable("WEARTAK_DEV_KEYSTORE_FILE").orNull
+val devStorePassword = providers.environmentVariable("WEARTAK_DEV_STORE_PASSWORD").orNull
+val devKeyAlias = providers.environmentVariable("WEARTAK_DEV_KEY_ALIAS").orNull
+val devKeyPassword = providers.environmentVariable("WEARTAK_DEV_KEY_PASSWORD").orNull
 val googleNoticeSources by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
@@ -117,6 +122,7 @@ android {
         applicationId = "com.weartak.plugin.nearbydrop"
         minSdk = 30
         targetSdk = 34
+        manifestPlaceholders["pluginBindPermission"] = "com.weartak.plugin.permission.BIND_PLUGIN"
         val pipelineIid = providers.environmentVariable("CI_PIPELINE_IID").orNull?.toInt()
         if (pipelineIid != null) {
             check(pipelineIid in 0..9999) { "CI_PIPELINE_IID exceeds the supported version range." }
@@ -153,6 +159,29 @@ android {
         abortOnError = true
     }
     sourceSets.getByName("main").assets.srcDir(generatedLegalAssets)
+    sourceSets.create("dev").java.srcDir("src/release/java")
+    val devSigningValues = listOf(devKeystorePath, devStorePassword, devKeyAlias, devKeyPassword)
+    if (devSigningValues.any { !it.isNullOrBlank() }) {
+        check(devSigningValues.all { !it.isNullOrBlank() }) { "Incomplete WearTAK Dev signing configuration." }
+        val keystore = rootProject.file(requireNotNull(devKeystorePath))
+        check(keystore.isFile) { "WearTAK Dev keystore not found." }
+        val store = KeyStore.getInstance(KeyStore.getDefaultType())
+        keystore.inputStream().use { store.load(it, requireNotNull(devStorePassword).toCharArray()) }
+        val certificate = checkNotNull(store.getCertificate(requireNotNull(devKeyAlias))) {
+            "WearTAK Dev signing certificate not found."
+        }
+        val digest = MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+            .joinToString("") { "%02x".format(it) }
+        check(digest == "a3ed63aa088d53fcd0b5e3f2dabeda4cf06775bbaa0b5d29e4d4a286a16d4830") {
+            "WearTAK Dev signing certificate does not match the host."
+        }
+        signingConfigs.create("wearTakDev") {
+            storeFile = keystore
+            storePassword = devStorePassword
+            keyAlias = devKeyAlias
+            keyPassword = devKeyPassword
+        }
+    }
     if (!releaseKeystorePath.isNullOrBlank()) {
         check(!releaseStorePassword.isNullOrBlank() &&
             !releaseKeyAlias.isNullOrBlank() &&
@@ -170,12 +199,21 @@ android {
         buildTypes.getByName("release").signingConfig =
             signingConfigs.getByName("wearTakProduction")
     }
+    buildTypes.create("dev") {
+        initWith(buildTypes.getByName("release"))
+        applicationIdSuffix = ".dev"
+        versionNameSuffix = "-dev"
+        manifestPlaceholders["pluginBindPermission"] = "com.weartak.wearos.dev.permission.BIND_PLUGIN"
+        signingConfig = signingConfigs.findByName("wearTakDev")
+        matchingFallbacks += "release"
+    }
 }
 
 dependencies {
     implementation(project(":protocol"))
     debugImplementation(files("libs/weartak-plugin-sdk-debug.aar"))
     releaseImplementation(files("libs/weartak-plugin-sdk-release.aar"))
+    "devImplementation"(files("libs/weartak-plugin-sdk-release.aar"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation(playServicesNearby)
@@ -240,4 +278,24 @@ tasks.register<Copy>("packageReleaseArtifact") {
     into(layout.buildDirectory.dir("outputs/nearbydrop/release"))
     val pipeline = providers.environmentVariable("CI_PIPELINE_IID").orElse("0").get()
     rename { "WearTAK-Plugin-Nearby-Drop-5.9.0-p$pipeline.apk" }
+}
+
+tasks.register("packageDevArtifact") {
+    dependsOn("assembleDev")
+    doLast {
+        check(android.buildTypes.getByName("dev").signingConfig != null) {
+            "Packaging Dev requires the verified WearTAK Dev signer."
+        }
+        val pipeline = providers.environmentVariable("CI_PIPELINE_IID").orNull?.toIntOrNull()
+        check(pipeline != null && pipeline in 1..9999) {
+            "Packaging Dev requires a valid canonical pipeline IID."
+        }
+        val apk = layout.buildDirectory.file("outputs/apk/dev/app-dev.apk").get().asFile
+        check(apk.isFile) { "Signed Dev APK not found." }
+        copy {
+            from(apk)
+            into(layout.buildDirectory.dir("outputs/nearbydrop/dev"))
+            rename { "WearTAK-Plugin-Nearby-Drop-Dev-5.9.0-p$pipeline.apk" }
+        }
+    }
 }
